@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>心力能量平衡测评</title>
+<style>
+*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+html,body{margin:0;padding:0;background:linear-gradient(135deg,#f8f9fc 0%,#eef2f8 100%);min-height:100vh}
+.container{max-width:600px;margin:30px auto;padding:0 16px}
+.card{background:#fff;border-radius:24px;padding:32px 28px;box-shadow:0 10px 30px rgba(0,0,0,0.05)}
+.title{font-size:26px;font-weight:700;text-align:center;color:#1f2937;margin-bottom:8px}
+.subtitle{text-align:center;color:#6b7280;font-size:15px;margin-bottom:32px}
+.question{font-size:18px;font-weight:600;color:#1f2937;line-height:1.6;margin-bottom:24px}
+.option{padding:18px 20px;background:#f9fafb;border-radius:16px;margin-bottom:12px;cursor:pointer;border:1px solid #e5e7eb}
+.option:hover{background:#f3f4f6;border-color:#d5d9df}
+.pay-section{display:none;text-align:center;margin:20px 0}
+.qrcode-box{margin:16px 0}
+.qrcode-box img{max-width:220px;border-radius:12px}
+.pay-desc{color:#666;margin-bottom:12px;font-size:15px}
+.pay-tip{color:#888;font-size:13px;margin-bottom:16px}
+.pay-btn{background:linear-gradient(90deg,#1677ff,#0f66d9);color:#fff;font-weight:600;padding:16px 32px;border-radius:18px;display:inline-block;cursor:pointer}
+.full-result{display:none;line-height:1.8;background:#f9f9f9;padding:24px;border-radius:18px;margin-top:20px;text-align:left}
+.energy-bar{margin:12px 0}
+.energy-label{font-size:14px;color:#374151;margin-bottom:6px}
+.bar-bg{height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden}
+.bar-fill{height:8px;border-radius:4px;background:linear-gradient(90deg,#6366f1,#8b5cf6)}
+.share-btn{background:#f0f9ff;color:#0369a1;border:1px solid #bae6fd;padding:12px 24px;border-radius:14px;display:inline-block;cursor:pointer;margin-top:20px}
+.foot-tip{font-size:11px;color:#999;text-align:center;margin-top:30px;line-height:1.4}
+#shareImg{display:none;text-align:center;margin-top:20px}
+#shareImg img{max-width:100%;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,0.1)}
+</style>
+</head>
+
+<body>
+<div class="container">
+<div class="card">
+  <div class="title">心力能量平衡测评</div>
+  <div class="subtitle">探寻你最真实的能量结构</div>
+
+  <div id="qbox"></div>
+  <div id="obox"></div>
+
+  <div class="pay-section" id="paySection">
+    <div style="font-size:17px;font-weight:bold;margin-bottom:10px">✅ 测试已完成</div>
+    <div class="pay-desc">扫码支付19.9元 → 点击“我已支付” → 查看完整报告</div>
+    <div class="pay-tip">支付后如未跳转，请手动点击“我已支付”</div>
+    <div class="pay-btn" onclick="showResult()">我已支付</div>
+  </div>
+
+  <div class="full-result" id="fullResult"></div>
+  <div id="shareImg"></div>
+
+  <div class="foot-tip">
+    本测评为趣味测试，内容仅供娱乐参考，不构成专业建议。自愿付费，付费后不予退款。
+  </div>
+</div>
+</div>
+
+<script src="https://cdn.bootcdn.net/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+// 自动识别微信/支付宝并跳转支付
+function autoPayJump() {
+  const ua = navigator.userAgent.toLowerCase();
+  const wxUrl = "https://payapp.wechatpay.cn/sjt/qr/xzb_38a53b06a82813617b528f7e2f882358_001";
+  const aliUrl = "https://qr.alipay.com/fkx10521k7crflxx2tft137";
+
+  if (ua.includes("micromessenger")) {
+    window.location.href = wxUrl;
+  } else if (ua.includes("alipay")) {
+    window.location.href = aliUrl;
+  } else {
+    alert("请用微信或支付宝打开此页面进行支付");
+  }
+}
+
+const questions = [
+  {q:"1. 你与亲密之人有约，挚友突然紧急求助，你会如何选择？",
+   o:[
+    {t:"推掉约定，立刻前往陪伴挚友",s:{"挚友相伴":1,"亲密羁绊":-2,"自我内核":-2}},
+    {t:"安抚挚友，坚持陪伴亲密之人",s:{"亲密羁绊":4,"挚友相伴":-2,"自我内核":1}},
+    {t:"陪伴挚友短时后，再去汇合",s:{"挚友相伴":1,"亲密羁绊":-1,"自我内核":-4}}
+   ]},
+  {q:"2. 你正要陪伴重要的人，原生家人突然到访，你会？",
+   o:[
+    {t:"全程陪伴家人，让对方自行处理",s:{"原生支撑":4,"未来期许":-2,"自我内核":-2}},
+    {t:"先完成约定，再陪伴家人",s:{"未来期许":4,"原生支撑":-1,"自我内核":-1}},
+    {t:"请亲密之人代为陪伴家人",s:{"原生支撑":1,"未来期许":4,"亲密羁绊":-2}}
+   ]},
+  {q:"3. 家庭相聚日遇到重要事业拓展机会，你如何选择？",
+   o:[
+    {t:"放弃相聚，前往拓展人脉",s:{"事业契机":1,"亲密羁绊":-2,"事业生计":2,"自我内核":-2}},
+    {t:"拒绝邀约，专心陪伴家人",s:{"亲密羁绊":4,"事业契机":-1,"事业生计":-1}},
+    {t:"提前离场，兼顾双方",s:{"事业契机":1,"亲密羁绊":1,"自我内核":-4,"事业生计":1}}
+   ]},
+  {q:"4. 你疲惫想休息，同行伙伴紧急求助，你会？",
+   o:[
+    {t:"答应帮忙，优先处理",s:{"同行相伴":1,"未来期许":-2,"自我内核":-2}},
+    {t:"直接拒绝，说明自身状态",s:{"自我内核":2,"同行相伴":-1,"亲密羁绊":1}},
+    {t:"联系亲密之人提前协助",s:{"同行相伴":1,"未来期许":1,"亲密羁绊":-2,"自我内核":-1}}
+   ]},
+  {q:"5. 度假期间，旧识突然急事求助，你会如何处理？",
+   o:[
+    {t:"悄悄相助，不告知伴侣",s:{"过往羁绊":1,"亲密羁绊":-4,"自我内核":-2}},
+    {t:"坦诚沟通，共同决定",s:{"亲密羁绊":2,"过往羁绊":-1,"自我内核":1}},
+    {t:"专心度假，直接拒绝",s:{"亲密羁绊":4,"过往羁绊":-2,"自我内核":2}}
+   ]},
+  {q:"6. 社交聚会与陪伴原生家人冲突，你如何选择？",
+   o:[
+    {t:"参加聚会，推掉家人",s:{"圈层往来":1,"原生支撑":-2,"亲密羁绊":1,"自我内核":-1}},
+    {t:"拒绝聚会，陪伴家人",s:{"原生支撑":4,"圈层往来":-1,"自我内核":1}},
+    {t:"半天家人，半天聚会",s:{"圈层往来":1,"原生支撑":1,"亲密羁绊":1,"自我内核":-2}}
+   ]},
+  {q:"7. 预约放松时间与未来之人重要事务冲突，你选？",
+   o:[
+    {t:"取消放松，处理事务",s:{"未来期许":4,"自我内核":-2}},
+    {t:"找旁人代劳，自己放松",s:{"自我内核":4,"未来期许":-2,"旁系关联":1}},
+    {t:"缩短放松，兼顾双方",s:{"未来期许":2,"自我内核":2,"亲密羁绊":-1}}
+   ]},
+  {q:"8. 生日当天，突然出现紧急事业会议，你会？",
+   o:[
+    {t:"参加会议，让家人自行庆祝",s:{"事业协作":1,"亲密羁绊":-2,"事业生计":2,"自我内核":-2}},
+    {t:"拒绝会议，陪伴家人",s:{"亲密羁绊":4,"事业协作":-1,"事业生计":-1}},
+    {t:"简单庆祝后再参会",s:{"事业协作":1,"亲密羁绊":1,"自我内核":-1,"事业生计":1}}
+   ]},
+  {q:"9. 线上线下活动与家人重要纪念日冲突，你选？",
+   o:[
+    {t:"参加活动，让伴侣代陪家人",s:{"线上联结":1,"原生支撑":-2,"亲密羁绊":1}},
+    {t:"陪伴家人，错过活动",s:{"原生支撑":4,"线上联结":-1,"自我内核":1}},
+    {t:"晚间再赶往活动",s:{"线上联结":1,"原生支撑":1,"自我内核":-1}}
+   ]},
+  {q:"10. 行业竞赛与陪伴重要之人冲突，你如何选择？",
+   o:[
+    {t:"参加竞赛，追求收益",s:{"行业对标":1,"未来期许":-2,"事业生计":2}},
+    {t:"放弃竞赛，专心陪伴",s:{"未来期许":4,"行业对标":-1,"自我内核":1}},
+    {t:"竞赛结束后再汇合",s:{"行业对标":1,"未来期许":1,"亲密羁绊":-1,"自我内核":-1}}
+   ]}
+];
+
+let score = {};
+let cur = 0;
+
+function show() {
+  if (cur >= questions.length) {
+    document.getElementById("qbox").style.display = "none";
+    document.getElementById("obox").style.display = "none";
+    document.getElementById("paySection").style.display = "block";
+    return;
+  }
+  let q = questions[cur];
+  document.getElementById("qbox").innerHTML = `<div class="question">${q.q}</div>`;
+  let h = "";
+  q.o.forEach((opt,i)=>{
+    h+=`<div class="option" onclick="sel(${i})">${opt.t}</div>`;
+  });
+  document.getElementById("obox").innerHTML = h;
+}
+
+function sel(i) {
+  let s = questions[cur].o[i].s;
+  for (let k in s) score[k] = (score[k] || 0) + s[k];
+  cur++;
+  show();
+}
+
+function showResult() {
+  let ego = score["自我内核"] || 0;
+  let love = score["亲密羁绊"] || 0;
+  let future = score["未来期许"] || 0;
+  let family = score["原生支撑"] || 0;
+  let career = (score["事业生计"]||0)+(score["事业契机"]||0)+(score["事业协作"]||0)+(score["行业对标"]||0);
+
+  function bar(label,val) {
+    let w = Math.min(100, Math.max(0, (val + 30) * 1.666));
+    return `<div class="energy-bar"><div class="energy-label">${label}：${val}</div><div class="bar-bg"><div class="bar-fill" style="width:${w}%"></div></div></div>`;
+  }
+
+  let bars = `<div style="margin-bottom:24px"><div style="font-weight:bold;margin-bottom:12px">📊 你的能量分布图</div>${bar("自我内核", ego)}${bar("亲密羁绊", love)}${bar("未来期许", future)}${bar("原生支撑", family)}</div>`;
+
+  let res = bars;
+  if (ego > love && ego > future && ego > family) {
+    res += `<strong>🔹 你的类型：自我主导型</strong><br><br>你最重视自我感受与边界，情绪稳定、独立清醒，不易被外界左右。你习惯向内汲取力量，抗压能力强。<br><br>优势：不内耗、不讨好、决策果断、事业稳定。<br>短板：偶尔显得冷淡，亲密关系中不够主动。<br><br><strong>专属金句：</strong><br>你的强大，来自永远不放弃自己。`;
+  } else if (love > ego && love > future && love > family) {
+    res += `<strong>🔹 你的类型：情感至上型</strong><br><br>你把感情放在第一位，温柔重情、共情力极强，愿意为重要的人付出。你在关系中获得安全感，也容易受伤。<br><br>优势：人缘好、值得信赖、感知幸福能力强。<br>短板：易委屈自己、情绪波动大、怕失去。<br><br><strong>专属金句：</strong><br>深情不是错，只是要留给对的人。`;
+  } else if (future > ego && future > love && future > family) {
+    res += `<strong>🔹 你的类型：未来导向型</strong><br><br>你目光长远、重视成长规划，愿意为目标克制当下。你自律上进，相信努力能改变生活。<br><br>优势：步步向上、执行力强、人生可控。<br>短板：很少放松、容易焦虑、不够享受当下。<br><br><strong>专属金句：</strong><br>你走的每一步，都在靠近想要的生活。`;
+  } else if (family > ego && family > love && family > future) {
+    res += `<strong>🔹 你的类型：家庭根基型</strong><br><br>你的能量来自原生与归属感，重视安稳、责任、陪伴。你踏实可靠，是家人最坚实的依靠。<br><br>优势：情绪安稳、内心温暖、生活踏实。<br>短板：易被家庭束缚、不敢冒险、不够自我。<br><br><strong>专属金句：</strong><br>安稳不是平庸，是你最珍贵的力量。`;
+  } else if (Math.abs(ego - love) < 3 && Math.abs(love - future) < 3 && Math.abs(future - family) < 3) {
+    res += `<strong>🔹 你的类型：全面平衡型</strong><br><br>你努力兼顾自我、感情、家庭、成长，不愿亏欠别人，也不想委屈自己。你温和通透、会体谅人。<br><br>优势：情商高、状态稳、人生顺畅。<br>短板：偶尔犹豫、容易疲惫、力量分散。<br><br><strong>专属金句：</strong><br>不必完美，舒服就好。`;
+  } else if (love + ego > future + family) {
+    res += `<strong>🔹 你的类型：自我与情感并重型</strong><br><br>你既重视自我，也珍惜感情。你懂得爱自己，也懂得爱别人，边界清晰、真诚温暖。<br><br>优势：关系舒服、不内耗、成熟独立。<br>短板：偶尔在自我与付出间拉扯。<br><br><strong>专属金句：</strong><br>最好的爱是，彼此独立又相互依靠。`;
+  } else if (future + family > ego + love) {
+    res += `<strong>🔹 你的类型：责任与成长并重型</strong><br><br>你重视家庭责任，也不放弃自我成长。你踏实靠谱、有担当，努力让生活越来越好。<br><br>优势：稳中有进、家庭和睦、内心充实。<br>短板：压力较大、不敢松懈。<br><br><strong>专属金句：</strong><br>你扛起责任，也别忘了照顾自己。`;
+  } else {
+    res += `<strong>🔹 你的类型：温和通透型</strong><br><br>你心态平和、懂得取舍，不极端、不纠结。你看得开、放得下，活得自在从容。<br><br>优势：情绪稳定、人缘好、少烦恼。<br>短板：有时缺乏冲劲、不够主动。<br><br><strong>专属金句：</strong><br>人生难得，清醒自在。`;
+  }
+
+  res += `<br><br>📈 你的事业倾向：${career>8?'高':career>0?'中等':'低'}（分值${career}）`;
+  res += `<br><div class="share-btn" onclick="genShare()">生成分享图</div>`;
+
+  document.getElementById("paySection").style.display = "none";
+  let full = document.getElementById("fullResult");
+  full.innerHTML = res;
+  full.style.display = "block";
+}
+
+function genShare() {
+  html2canvas(document.getElementById("fullResult"), { useCORS:true, scale:2 }).then(canvas=>{
+    let img = document.createElement("img");
+    img.src = canvas.toDataURL("image/png");
+    let box = document.getElementById("shareImg");
+    box.innerHTML = "";
+    box.appendChild(img);
+    box.style.display = "block";
+    box.innerHTML += `<div style="margin-top:10px;font-size:13px;color:#666">长按图片保存分享</div>`;
+  });
+}
+
+show();
+</script>
+</body>
+</html>
